@@ -1889,4 +1889,30 @@ async function loadPending() {
         } else {
           $("mmsg").textContent = res.error || "Could not save that.";
         }
-        $("mmsg").className = "msg " + (res.ok ? "ok"
+        $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+        if (res.ok) loadPending();
+      };
+      yes.onclick = () => decide(true);
+      no.onclick = () => decide(false);
+      row.append(who, yes, no); box.append(row);
+    });
+  } catch (e) { box.textContent = "Could not load the requests."; }
+}
+
+$("histBtn").onclick=()=>{ $("acctMenu").hidden = true; openHistory(); };
+$("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
+
+if (getToken()) {
+  enterApp();
+  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => {
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (r.role) {
+      store.set("mej_role", r.role);
+      $("viewSwitch").hidden = !canFulfil();
+      if (!canFulfil() && view === "fulfil") setView("order", false);
+    }
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>
