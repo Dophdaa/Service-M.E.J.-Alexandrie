@@ -112,6 +112,10 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .pcolors{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
 .pcolors button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 2px #fff;cursor:pointer;font-size:.62rem;font-weight:700;color:#fff}
 .pcolors button[aria-pressed="true"]{border-color:#1a1a1a;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1a1a1a}
+.projchips{margin:0 0 6px}
+.pchip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:.82rem;cursor:pointer}
+.pchip.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.price{margin:4px 0 0;font-size:.86rem;font-weight:700;color:var(--accent)}
 .chipstat{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .chipstat.working{background:#fff3d6;border-color:#e6c976;color:#7a5c00}
 .chipstat.ready{background:#e3f4e3;border-color:#9fd39f;color:#1f6b1f}
@@ -231,6 +235,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div id="marketView">
   <div class="stock-line"><p id="inventoryStatus" class="live-status" role="status">Checking inventory…</p><button type="button" class="linkbtn" id="refreshStock">Refresh stock</button></div>
   <input type="text" id="search" aria-label="Search materials" placeholder="🔍 Search materials...">
+  <div class="chips projchips" id="projchips" hidden></div>
   <div class="chips" id="chips"></div>
   <div class="empty" id="loadnote" style="display:none">Loading items…</div>
   <div class="grid" id="grid"></div>
@@ -292,6 +297,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       </div>
     </div>
     <p class="next-hint" id="pstate"></p>
+    <p class="next-hint" id="pproject"></p>
     <button type="button" class="linkbtn" id="prequest" hidden>Ask to be a Respo</button>
     <label for="pphone">Phone</label>
     <input type="tel" id="pphone" placeholder="+20 100 000 0000" autocomplete="tel">
@@ -386,7 +392,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-18.12";
+const PAGE_BUILD = "2026-12-20.1";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -445,8 +451,28 @@ let activeCat = "All";
 const sel = Object.create(null);
 const key = (n, c, m, u) => JSON.stringify([n, c || "", m || "", u]);
 
+let PROJECTS = [], DEFAULT_PROJECT = "", currentProject = "";
+function paintProjects() {
+  const bar = $("projchips");
+  if (!bar) return;
+  bar.textContent = "";
+  const list = ["All", ...PROJECTS];
+  list.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pchip" + (p === currentProject ? " on" : "");
+    b.textContent = p === "All" ? "All projects" : p;
+    b.onclick = () => { currentProject = p; paintProjects(); filter(); };
+    bar.append(b);
+  });
+  bar.hidden = PROJECTS.length < 2;
+}
+function projectOf(it) { return String(it.project || DEFAULT_PROJECT || ""); }
 function buildMarket() {
   $("chips").textContent = ""; $("grid").textContent = ""; cards.length = 0;
+  if (!currentProject) { try { currentProject = localStorage.getItem("mej_project") || DEFAULT_PROJECT || "All"; } catch (e) { currentProject = DEFAULT_PROJECT || "All"; } }
+  if (currentProject !== "All" && PROJECTS.length && !PROJECTS.includes(currentProject)) currentProject = DEFAULT_PROJECT || "All";
+  paintProjects();
   const cats = ["All", ...new Set(ITEMS.map(i => i.cat))];
   if (!cats.includes(activeCat)) activeCat = "All";
   cats.forEach(c => {
@@ -462,6 +488,7 @@ function buildMarket() {
   });
 
   ITEMS.forEach(it => {
+    if (currentProject !== "All" && projectOf(it) !== currentProject) return;
     // A variant removed from the store is simply not offered; an item with nothing left to show has no
     // card at all.
     const shown = it.shown || it.variants;
@@ -488,12 +515,14 @@ function buildMarket() {
     if (reusable) { const badge = document.createElement("span"); badge.className = "rtag"; badge.textContent = "Reusable"; ct.append(badge); }
     const optText = [colours.length > 1 ? "colours" : "", materials.length > 1 ? "materials" : ""].filter(Boolean).join(" + ");
     if (optText) { const badge = document.createElement("span"); badge.className = "rtag"; badge.textContent = optText; ct.append(badge); }
+    const price = document.createElement("div"); price.className = "price";
+    price.textContent = Number.isFinite(it.price) ? "EGP " + Number(it.price).toFixed(2) : "No price yet";
     const stk = document.createElement("div"); stk.className = "stk";
     const inbar = document.createElement("div"); inbar.className = "inbar";
     const ctl = document.createElement("div"); ctl.className = "ctl";
     const choose = document.createElement("button"); choose.type = "button"; choose.className = "add"; choose.textContent = "Choose";
     ctl.append(choose);
-    card.append(it.img ? img : ph, nm, ct, stk, inbar, ctl);
+    card.append(it.img ? img : ph, nm, ct, price, stk, inbar, ctl);
     if (!it.img && it.hasPhoto) {
       loadItemPhoto(it).then(src => { if (src && card.contains(ph)) { img.src = src; img.onerror = () => { if (card.contains(img)) img.replaceWith(ph); }; ph.replaceWith(img); } });
     }
@@ -513,7 +542,10 @@ function buildMarket() {
       stk.textContent = known ? fmt(total) + " available" : "Stock unconfirmed";
     }
 
-    const open = () => openItem(it);
+    const open = () => {
+      if (currentProject === "All" && PROJECTS.length) { currentProject = projectOf(it); try { localStorage.setItem("mej_project", currentProject); } catch (e) {} paintProjects(); filter(); }
+      openItem(it);
+    };
     card.onclick = (e) => { if (!e.target.closest("button")) open(); };
     card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
     choose.onclick = open;
@@ -530,7 +562,8 @@ function filter() {
   const t = $("search").value.trim().toLowerCase();
   let shown = 0;
   cards.forEach(c => {
-    const ok = (activeCat === "All" || c.it.cat === activeCat) && (!t || c.it.name.toLowerCase().includes(t));
+    const ok = (currentProject === "All" || projectOf(c.it) === currentProject)
+      && (activeCat === "All" || c.it.cat === activeCat) && (!t || c.it.name.toLowerCase().includes(t));
     c.card.style.display = ok ? "" : "none";
     if (ok) shown++;
   });
@@ -579,7 +612,7 @@ function groupRows(rows) {
   rows.forEach(r => {
     const name = String(r.name == null ? "" : r.name).trim();
     if (!name) return;
-    const k = name.toLowerCase(), b = base.get(k) || {};
+    const k = name.toLowerCase() + "|" + String(r.project || "").toLowerCase(), b = base.get(name.toLowerCase()) || {};
     let g = byName.get(k);
     if (!g) {
       const sheetPhoto = /^(https:\/\/|images\/)/i.test(String(r.photo || "").trim()) ? String(r.photo).trim() : "";
@@ -589,7 +622,8 @@ function groupRows(rows) {
       const img = uploaded ? "" : (sheetPhoto || b.img || "");
       const rowUnits = Array.isArray(r.units) && r.units.length ? r.units : null;
       g = {
-        name, cat: r.cat || b.cat || "Other",
+        name, project: String(r.project || ""), price: Number.isFinite(r.price) ? r.price : (b.price === undefined ? null : b.price),
+        cat: r.cat || b.cat || "Other",
         type: (r.type || b.type) === "reusable" ? "reusable" : "consumable",
         photo: sheetPhoto,
         hasPhoto: Boolean(r.hasPhoto),
@@ -643,6 +677,8 @@ async function loadStock() {
     if (revision !== loadRevision) return;
     if (j && j.theme) applyTheme(j.theme);
     if (j && j.build) appBuild = String(j.build);
+    if (j && Array.isArray(j.projects)) PROJECTS = j.projects.slice();
+    if (j && j.defaultProject) DEFAULT_PROJECT = String(j.defaultProject);
     inventoryWarnings = j && Array.isArray(j.warnings) ? j.warnings : [];
     const list = j && Array.isArray(j.items) ? j.items : fromStockMap(j);
     if (!list) throw Error("Unexpected inventory response");
@@ -894,6 +930,7 @@ $("send").onclick = async () => {
     orderRequestId ||= crypto.randomUUID();
     const pickup = [$("pickupDate").value, $("pickupTime").value].filter(Boolean).join(" ");
     const res = await api({action: "order", token: getToken(), requestId:orderRequestId, useDate:useDate, pickup:pickup, note: $("note").value.trim(),
+      project: currentProject === "All" ? "" : currentProject,
       lines: chosen().map(c => ({item: c.item, colour: c.colour, material: c.material, unit: c.unit, qty: c.n})),
       custom: custom.map(c => ({name: c.name, qty: c.n}))});
     if (res.error === "AUTH") { $("send").disabled = false; $("panel").style.display = "none"; logout("Your session expired. Please log in again."); return; }
@@ -1477,6 +1514,7 @@ async function openProfile() {
     if (!r.ok) { $("pmsg").textContent = r.error || "Could not load your profile."; $("pmsg").className = "msg err"; return; }
     $("pphone").value = r.phone || "";
     const sent = Array.isArray(r.labelColors) && r.labelColors.length ? r.labelColors : null;
+    if ($("pproject")) $("pproject").textContent = r.project ? "Project: " + r.project : "";
     profileColor = r.labelColor || ""; profilePalette = sent || PALETTE_.slice(); profileAuto = r.autoColor || "";
     colourTouched = false; paintColors();
     const note = $("pcolornote");
