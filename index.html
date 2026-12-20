@@ -116,6 +116,9 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .pchip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:.82rem;cursor:pointer}
 .pchip.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 .price{margin:4px 0 0;font-size:.86rem;font-weight:700;color:var(--accent)}
+.pricebox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.pricebox small{color:var(--muted);font-size:.76rem;flex:0 0 auto}
+.pricebox input{width:96px}
 .chipstat{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .chipstat.working{background:#fff3d6;border-color:#e6c976;color:#7a5c00}
 .chipstat.ready{background:#e3f4e3;border-color:#9fd39f;color:#1f6b1f}
@@ -141,7 +144,6 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .lrow label{flex:1 0 120px;margin:0;font-weight:600}
 .lrow input{flex:1 1 140px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
 .srow{flex-wrap:wrap}
-.srow .photolink{width:150px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit;font-size:.8rem}
 .srow .thumb{width:28px;height:28px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 header .logo{height:38px;width:auto;border-radius:8px;display:block;margin-bottom:6px}
 header .logomark{font-size:1.2rem}
@@ -337,6 +339,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <input type="text" id="nName" maxlength="120" placeholder="Chalk">
       <div class="pickuprow">
         <input type="number" id="nStock" min="0" step="any" value="0" aria-label="Starting stock">
+        <input type="number" id="nPrice" min="0" step="0.01" placeholder="Price, EGP" aria-label="Price for one unit">
         <input type="text" id="nCat" maxlength="40" placeholder="Category" aria-label="Category">
       </div>
       <div class="pickuprow">
@@ -392,7 +395,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-20.1";
+const PAGE_BUILD = "2026-12-20.2";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -1714,6 +1717,7 @@ function renderStockList() {
     const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.step = "any";
     input.value = String(Number.isFinite(v.stock) ? v.stock : 0);
     input.setAttribute("aria-label", "Stock of " + name.textContent);
+    const unitWord = unitWordOf(it) || "each";
     const save = document.createElement("button"); save.className = "linkbtn"; save.textContent = "Save";
     save.onclick = async () => {
       save.disabled = true;
@@ -1724,6 +1728,29 @@ function renderStockList() {
       if (r.ok) { await loadStock(); renderStockList(); }
     };
     row.append(name, input, save);
+    // The price anyone sees on the card, set here by a Respo or above, in the unit the row is counted in.
+    if (canFulfil()) {
+      const priceBox = document.createElement("div"); priceBox.className = "pricebox";
+      const cap = document.createElement("small");
+      cap.textContent = "EGP per " + unitWord + (Number.isFinite(it.price) ? "" : " · no price yet");
+      const price = document.createElement("input"); price.type = "number"; price.min = "0"; price.step = "0.01";
+      price.value = Number.isFinite(it.price) ? String(it.price) : "";
+      price.placeholder = "no price";
+      price.setAttribute("aria-label", "Price of " + name.textContent + " per " + unitWord);
+      const psave = document.createElement("button"); psave.className = "linkbtn"; psave.textContent = "Save price";
+      psave.onclick = async () => {
+        psave.disabled = true;
+        const r = await api({action: "setPrice", token: getToken(), item: it.name, colour: v.colour, material: v.material, project: projectOf(it), price: price.value === "" ? "" : Number(price.value)});
+        $("mmsg").textContent = r.ok
+          ? (r.price === null ? "Price cleared for " + it.name + "." : "Price saved: " + it.name + " at EGP " + Number(r.price).toFixed(2) + " per " + unitWord + ".")
+          : (r.error || "Could not save that price.");
+        $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
+        psave.disabled = false;
+        if (r.ok) { await loadStock(); renderStockList(); }
+      };
+      priceBox.append(cap, price, psave);
+      row.append(priceBox);
+    }
     if (v === it.variants[0] && canManage()) {
       const thumb = document.createElement("img"); thumb.className = "thumb"; thumb.alt = "";
       if (it.img) thumb.src = it.img;
@@ -1745,18 +1772,7 @@ function renderStockList() {
           $("mmsg").textContent = "That photo could not be read. Try a JPG or PNG."; $("mmsg").className = "msg err";
         }
       };
-      const photo = document.createElement("input"); photo.type = "text"; photo.className = "photolink";
-      photo.value = it.photo || ""; photo.placeholder = "or a photo link"; photo.setAttribute("aria-label", "Photo link for " + it.name);
-      const psave = document.createElement("button"); psave.className = "linkbtn"; psave.textContent = "Save link";
-      psave.onclick = async () => {
-        psave.disabled = true;
-        const r = await api({action: "setItemPhoto", token: getToken(), item: it.name, colour: v.colour, material: v.material, photo: photo.value.trim()});
-        $("mmsg").textContent = r.ok ? (photo.value.trim() ? "Photo saved for " + it.name + (r.where ? " in " + r.where : "") + "." : "Photo removed from " + it.name + ".") : (r.error || "Could not save that photo.");
-        $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
-        psave.disabled = false;
-        if (r.ok) { photoCache.clear(); await loadStock(); renderStockList(); }
-      };
-      row.append(file, photo, psave);
+      row.append(file);
     }
     if (!canManage()) { box.append(row); return; }
     const hide = document.createElement("button"); hide.className = "linkbtn";
@@ -1781,12 +1797,13 @@ $("nSave").onclick = async () => {
   $("nSave").disabled = true;
   const r = await api({action: "addItem", token: getToken(), name: name,
     stock: Number($("nStock").value || 0), cat: $("nCat").value.trim(), colour: $("nColour").value.trim(),
-    material: $("nMaterial").value.trim(), unit: $("nUnit").value.trim(), pack: $("nPack").value, type: $("nType").value});
+    material: $("nMaterial").value.trim(), unit: $("nUnit").value.trim(), pack: $("nPack").value, type: $("nType").value,
+    price: $("nPrice").value === "" ? "" : Number($("nPrice").value)});
   $("mmsg").textContent = r.ok ? "Added " + name + (r.where ? " in " + r.where : "") + "." : (r.error || "Could not add that item.");
   $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
   $("nSave").disabled = false;
   if (r.ok) {
-    $("nName").value = $("nCat").value = $("nColour").value = $("nMaterial").value = $("nUnit").value = $("nPack").value = "";
+    $("nName").value = $("nCat").value = $("nColour").value = $("nMaterial").value = $("nUnit").value = $("nPack").value = $("nPrice").value = "";
     $("nStock").value = "0";
     await loadStock(); renderStockList(); mShow("stock");
     // The sheet is the source of truth: if the fresh read does not have it, say so rather than claiming
@@ -1872,30 +1889,4 @@ async function loadPending() {
         } else {
           $("mmsg").textContent = res.error || "Could not save that.";
         }
-        $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
-        if (res.ok) loadPending();
-      };
-      yes.onclick = () => decide(true);
-      no.onclick = () => decide(false);
-      row.append(who, yes, no); box.append(row);
-    });
-  } catch (e) { box.textContent = "Could not load the requests."; }
-}
-
-$("histBtn").onclick=()=>{ $("acctMenu").hidden = true; openHistory(); };
-$("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
-
-if (getToken()) {
-  enterApp();
-  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => {
-    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
-    if (r.role) {
-      store.set("mej_role", r.role);
-      $("viewSwitch").hidden = !canFulfil();
-      if (!canFulfil() && view === "fulfil") setView("order", false);
-    }
-  }).catch(() => {});
-}
-</script>
-</body>
-</html>
+        $("mmsg").className = "msg " + (res.ok ? "ok"
