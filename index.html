@@ -435,7 +435,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-21.3";
+const PAGE_BUILD = "2026-12-21.5";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -499,7 +499,11 @@ function paintProjects() {
   const bar = $("projchips");
   if (!bar) return;
   bar.textContent = "";
-  const list = ["All", ...PROJECTS];
+  // "All" only means something to an Admin. Everyone else has at most two shelves, so the chips are
+  // the shelves themselves. The guard is here because this runs before the role helpers are set up.
+  let isAdmin = false;
+  try { isAdmin = canAdmin(); } catch (e) { isAdmin = false; }
+  const list = isAdmin ? ["All", ...PROJECTS] : PROJECTS.slice();
   list.forEach(p => {
     const b = document.createElement("button");
     b.type = "button";
@@ -716,7 +720,9 @@ async function loadStock() {
     return;
   }
   try {
-    const response = await fetch(SCRIPT_URL,{cache:"no-store"});
+    // The shelf this page may see is decided by the server, so the session goes with the request.
+    const tk = getToken();
+    const response = await fetch(SCRIPT_URL + (tk ? "?token=" + encodeURIComponent(tk) : ""),{cache:"no-store"});
     if (!response.ok) throw Error("Inventory check failed");
     const j = await response.json();
     if (revision !== loadRevision) return;
