@@ -245,12 +245,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Request account</button></div>
     <input type="text" id="aName" placeholder="Your name" autocomplete="username">
     <input type="email" id="aEmail" placeholder="Email" autocomplete="email" hidden>
-    <input type="password" id="aPass" placeholder="Password" autocomplete="current-password" inputmode="numeric" maxlength="6">
+    <input type="password" id="aPass" placeholder="Password" autocomplete="current-password">
     <label id="aProjectWrap" hidden style="display:block;margin-top:8px">
       <span class="next-hint" style="display:block;margin:0 0 4px">Which service are you in?</span>
       <select id="aProject"><option value="">Not sure yet</option></select>
     </label>
-    <p id="signupHint" class="next-hint" hidden>Your password is exactly six digits, numbers only. No invite code needed. A store admin needs to approve your signup before you can order. Your email is only used for order updates.</p>
+    <p id="signupHint" class="next-hint" hidden>Your password needs at least 8 characters. Letters, numbers and symbols all work, and an all-number password is fine. No invite code needed. A store admin needs to approve your signup before you can order. Your email is only used for order updates.</p>
     <button class="send" id="aGo" style="margin-top:4px">Log in</button>
     <div class="msg" id="aMsg" role="status"></div>
   </div>
@@ -446,7 +446,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-22.6";
+const PAGE_BUILD = "2026-12-22.7";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -1168,7 +1168,7 @@ $("aGo").onclick = async () => {
   for (const id of ["aGo","tabLogin","tabReg"]) $(id).disabled=true;
   aMsg("Please wait…");
   try {
-    if (action === "register" && !/^[0-9]{6}$/.test(password)) { aMsg("Use exactly six digits for your password, numbers only.", "err"); return; }
+    if (action === "register" && password.length < 8) { aMsg("Use at least 8 characters for your password. Letters, numbers and symbols all work, and an all-number password is fine.", "err"); return; }
     if (action === "register" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { aMsg("Enter an email address for your order updates.", "err"); return; }
     const res = await api({action, name, password, email, project: action === "register" ? $("aProject").value : ""});
     if (!res.ok) { aMsg(res.error || "Something went wrong.", "err"); }
@@ -2242,4 +2242,67 @@ async function loadRoles() {
           svc.disabled = true;
           const res = await api({action: "setProject", token: getToken(), name: a.name, project: svc.value});
           $("mmsg").textContent = res.ok ? a.name + " is in " + res.project + " now." : (res.error || "Could not save that service.");
-          $("mmsg").className = "m
+          $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+          svc.disabled = false;
+          if (res.ok) loadRoles();
+        };
+        row.append(svc);
+      }
+      box.append(row);
+    });
+    if (!(r.accounts || []).length) box.textContent = "No accounts yet.";
+  } catch (e) { box.textContent = "Could not load the accounts."; }
+}
+async function loadPending() {
+  const box = $("accessList");
+  if (!canOversee()) { box.textContent = "Only an Accompo or an Admin can approve access."; return; }
+  box.textContent = "Loading…";
+  try {
+    const r = await api({action: "pendingSignups", token: getToken()});
+    if (!r.ok) { box.textContent = r.error || "Could not load the requests."; return; }
+    box.textContent = "";
+    if (!r.pending.length) { box.textContent = "No one is waiting for access."; return; }
+    r.pending.forEach(p => {
+      const row = document.createElement("div"); row.className = "arow";
+      const who = document.createElement("span");
+      who.textContent = p.name + " · " + p.email + (p.project ? " · wants " + p.project : " · no service picked");
+      const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
+      const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Reject";
+      const decide = async (approve) => {
+        const res = await api({action: "decideSignup", token: getToken(), name: p.name, approve: approve});
+        if (res.ok) {
+          const mail = res.email || {};
+          $("mmsg").textContent = (approve ? "Approved " + p.name + "." : "Rejected " + p.name + ".")
+            + (mail.sent ? " Emailed " + mail.to + "."
+              : mail.to ? " The email was not sent: " + (mail.reason || "check the mail settings.")
+              : " No email on file, so nobody was told.");
+        } else {
+          $("mmsg").textContent = res.error || "Could not save that.";
+        }
+        $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+        if (res.ok) loadPending();
+      };
+      yes.onclick = () => decide(true);
+      no.onclick = () => decide(false);
+      row.append(who, yes, no); box.append(row);
+    });
+  } catch (e) { box.textContent = "Could not load the requests."; }
+}
+
+$("histBtn").onclick=()=>{ $("acctMenu").hidden = true; openHistory(); };
+$("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
+
+if (getToken()) {
+  enterApp();
+  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => {
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (r.role) {
+      store.set("mej_role", r.role);
+      $("viewSwitch").hidden = !canFulfil();
+      if (!canFulfil() && view === "fulfil") setView("order", false);
+    }
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>
