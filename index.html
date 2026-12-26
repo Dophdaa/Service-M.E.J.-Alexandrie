@@ -69,10 +69,13 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .empty{color:var(--muted);padding:20px 0;display:none}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none}
 #bar button{width:100%;max-width:960px;margin:0 auto;display:block;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
-#panel,#hpanel,#ipanel,#ppanel,#mpanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#panel,#ipanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
 #ipanel{z-index:6}
-#sheet,#hsheet,#isheet,#psheet,#msheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
-#sheet h2,#hsheet h2,#isheet h2,#psheet h2,#msheet h2{margin:0 0 10px}
+#sheet,#isheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#sheet h2,#isheet h2{margin:0 0 10px}
+#historyView h2,#profileView h2,#manageView h2{margin:2px 0 10px}
+.pagebar{display:flex;margin:0 0 6px}
+.pagebar .linkbtn{margin-left:0;padding:8px 12px;font-weight:600}
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .brand h1{margin:0;font-size:1.35rem}
 .brand p{margin:4px 0 0;opacity:.9;font-size:.9rem}
@@ -177,6 +180,12 @@ header .logomark{font-size:1.2rem}
 .fhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .fhead h3{flex:1 0 100%}
 .pickuprow{display:flex;gap:8px}
+#psvc{margin:2px 0 10px}
+#psvc label{display:block;margin:6px 0 4px}
+#psvc select,#psvc input{width:100%;box-sizing:border-box}
+#psvc .svcrow{display:flex;gap:8px;margin-top:8px}
+#psvc .svcrow .linkbtn{margin-left:0;flex:1}
+#prequest{margin-top:4px}
 .pickuprow input{flex:1;min-width:0}
 .srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.85rem}
 .srow span{flex:1}
@@ -184,8 +193,14 @@ header .logomark{font-size:1.2rem}
 .rrow{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:.85rem}
 .rnum{font-weight:700;white-space:nowrap}
 .shead{margin:14px 0 4px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.arow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
-.arow span{flex:1}
+.arow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.arow span{flex:1 1 100%}
+.svcitem{padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.svcitem .svcline{display:block;margin-bottom:2px}
+.svcitem .svcmeta{display:block;margin-bottom:6px;color:var(--muted)}
+.svcitem .svcctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.svcitem .svcctl select{flex:1;min-width:120px}
+.svcitem .svcctl .linkbtn{margin-left:0}
 #reportBody h4{margin:14px 0 6px;font-size:.9rem}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .send{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
@@ -256,14 +271,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   </div>
 </div>
 
-<div id="hpanel">
-  <div id="hsheet">
-    <h2>My orders</h2>
-    <div id="hlist">Loading…</div>
-    <div class="msg" id="historyMsg" role="status"></div>
-    <button class="close" id="hclose">Close</button>
-  </div>
-</div>
 
 <main>
   <div id="marketView">
@@ -299,6 +306,131 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div id="flist">Loading…</div>
     <div class="msg" id="fmsg" role="status"></div>
   </div>
+  <div id="historyView" hidden>
+    <div class="pagebar"><button type="button" class="linkbtn" id="hback">‹ Back to the market</button></div>
+
+      <h2>My orders</h2>
+      <div id="hlist">Loading…</div>
+      <div class="msg" id="historyMsg" role="status"></div>
+      <button class="close" id="hclose">Back to the market</button>
+  </div>
+  <div id="profileView" hidden>
+    <div class="pagebar"><button type="button" class="linkbtn" id="pback">‹ Back to the market</button></div>
+
+      <h2 id="ptitle">Your profile</h2>
+      <div class="prow">
+        <span id="pavatar" class="avatar big" aria-hidden="true">?</span>
+        <div style="flex:1">
+          <label for="pfile">Photo</label>
+          <input type="file" id="pfile" accept="image/*">
+        </div>
+      </div>
+      <p class="next-hint" id="pstate"></p>
+      <p class="next-hint" id="pproject"></p>
+      <div id="psvc" hidden>
+        <button type="button" class="linkbtn" id="psvcbtn">Ask to change service</button>
+        <div id="psvcform" hidden>
+          <label for="psvcsel">Move to</label>
+          <select id="psvcsel"></select>
+          <input type="text" id="psvcnote" maxlength="200" placeholder="Anything the admin should know (optional)" autocomplete="off">
+          <div class="svcrow">
+            <button type="button" class="linkbtn" id="psvcsend">Send request</button>
+            <button type="button" class="linkbtn" id="psvccancel">Cancel</button>
+          </div>
+        </div>
+        <p class="next-hint" id="psvcstate"></p>
+      </div>
+      <button type="button" class="linkbtn" id="prequest" hidden>Ask to be a Respo</button>
+      <label for="pphone">Phone</label>
+      <input type="tel" id="pphone" placeholder="+20 100 000 0000" autocomplete="tel">
+      <p class="next-hint">A respo can call this number about an order. Your email is used for order updates.</p>
+      <label id="pcolortitle">Your label colour</label>
+      <div class="pcolors" id="pcolors" role="group" aria-labelledby="pcolortitle"></div>
+      <p class="next-hint" id="pcolornote">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
+      <p class="next-hint" id="ppreview"></p>
+      <div class="msg" id="pmsg" role="status"></div>
+      <button class="send" id="psave">Save profile</button>
+      <p class="next-hint" id="pbuild"></p>
+      <button class="close" id="pclose">Back to the market</button>
+  </div>
+  <div id="manageView" hidden>
+    <div class="pagebar"><button type="button" class="linkbtn" id="mback">‹ Back to the market</button></div>
+
+      <h2 id="mtitle">Manage the store</h2>
+      <div class="tabs">
+        <button id="mtabReports" class="on">Reports</button>
+        <button id="mtabStock">Stock</button>
+        <button id="mtabAdd">New item</button>
+        <button id="mtabLook">Look</button>
+        <button id="mtabAccess" hidden>Access</button>
+      </div>
+      <div id="mReports">
+        <div class="tabs">
+          <button id="rangeWeek" class="on">Week</button>
+          <button id="rangeMonth">Month</button>
+          <button id="rangeYear">Year</button>
+        </div>
+        <div id="reportBody">Loading…</div>
+        <div id="exportBox" hidden>
+          <h4>Take the report out</h4>
+          <div class="exportline">
+            <label>From <input type="date" id="expFrom"></label>
+            <label>To <input type="date" id="expTo"></label>
+          </div>
+          <div class="exportline" id="expProjectWrap" hidden>
+            <label>Service <select id="expProject"></select></label>
+          </div>
+          <div class="exportline">
+            <button id="expPdf" class="send">Download PDF</button>
+            <button id="expCsv" class="linkbtn">Download Excel (CSV)</button>
+          </div>
+          <div id="expMsg" class="msg"></div>
+        </div>
+      </div>
+      <div id="mStock" hidden>
+        <input type="search" id="stockSearch" placeholder="Search items…" aria-label="Search items" style="width:100%;margin:0 0 10px">
+        <div id="stockList">Loading…</div>
+      </div>
+      <div id="mAdd" hidden>
+        <label for="nName">Item name</label>
+        <input type="text" id="nName" maxlength="120" placeholder="Chalk">
+        <div class="pickuprow">
+          <input type="number" id="nStock" min="0" step="any" value="0" aria-label="Starting stock">
+          <input type="number" id="nPrice" min="0" step="0.01" placeholder="Price, EGP" aria-label="Price for one unit">
+          <input type="text" id="nCat" maxlength="40" placeholder="Category" aria-label="Category">
+        </div>
+        <div class="pickuprow">
+          <input type="text" id="nColour" maxlength="40" placeholder="Colour" aria-label="Colour">
+          <input type="text" id="nMaterial" maxlength="40" placeholder="Material" aria-label="Material">
+        </div>
+        <div class="pickuprow">
+          <input type="text" id="nUnit" maxlength="20" placeholder="Unit, e.g. box" aria-label="Unit">
+          <input type="number" id="nPack" min="0" step="1" placeholder="Pack size" aria-label="Pack size">
+        </div>
+        <label for="nType">Kind</label>
+        <select id="nType"><option value="consumable">Consumable</option><option value="reusable">Reusable</option></select>
+        <button class="send" id="nSave">Add this item</button>
+      </div>
+      <div id="mLook" hidden>
+        <p class="next-hint">These live on the Settings tab of the sheet. Change them here or there.</p>
+        <div id="lookList">Loading…</div>
+      </div>
+      <div id="mAccess" hidden>
+        <div id="svcWrap">
+          <h3 class="mtitle">Service change requests</h3>
+          <p class="next-hint">A J.K. or a Respo can ask to move service. Approving moves them: their Project changes on the spot and they order from the new shelf the next time they load a page. Until then they stay where they are.</p>
+          <div id="svcList">Loading…</div>
+        </div>
+        <h3 class="mtitle">Waiting for access</h3>
+        <div id="accessList">Loading…</div>
+        <h3 class="mtitle">Who can do what</h3>
+        <p class="next-hint">Change someone's role here instead of editing the Role column by hand. An Accompo can make someone a Respo or a J.K.; only an Admin can make an Accompo or an Admin, and the last Admin cannot be stepped down, so there is always someone who can approve accounts.</p>
+        <div id="roleList">Loading…</div>
+      </div>
+      <div class="msg" id="mmsg" role="status"></div>
+      <p class="next-hint" id="mbuild"></p>
+      <button class="close" id="mclose">Back to the market</button>
+  </div>
 </main>
 
 <div id="bar"><button id="open"></button></div>
@@ -321,106 +453,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   </div>
 </div>
 
-<div id="ppanel" role="dialog" aria-modal="true" aria-labelledby="ptitle">
-  <div id="psheet">
-    <h2 id="ptitle">Your profile</h2>
-    <div class="prow">
-      <span id="pavatar" class="avatar big" aria-hidden="true">?</span>
-      <div style="flex:1">
-        <label for="pfile">Photo</label>
-        <input type="file" id="pfile" accept="image/*">
-      </div>
-    </div>
-    <p class="next-hint" id="pstate"></p>
-    <p class="next-hint" id="pproject"></p>
-    <button type="button" class="linkbtn" id="prequest" hidden>Ask to be a Respo</button>
-    <label for="pphone">Phone</label>
-    <input type="tel" id="pphone" placeholder="+20 100 000 0000" autocomplete="tel">
-    <p class="next-hint">A respo can call this number about an order. Your email is used for order updates.</p>
-    <label id="pcolortitle">Your label colour</label>
-    <div class="pcolors" id="pcolors" role="group" aria-labelledby="pcolortitle"></div>
-    <p class="next-hint" id="pcolornote">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
-    <p class="next-hint" id="ppreview"></p>
-    <div class="msg" id="pmsg" role="status"></div>
-    <button class="send" id="psave">Save profile</button>
-    <p class="next-hint" id="pbuild"></p>
-    <button class="close" id="pclose">Close</button>
-  </div>
-</div>
 
-<div id="mpanel" role="dialog" aria-modal="true" aria-labelledby="mtitle">
-  <div id="msheet">
-    <h2 id="mtitle">Manage the store</h2>
-    <div class="tabs">
-      <button id="mtabReports" class="on">Reports</button>
-      <button id="mtabStock">Stock</button>
-      <button id="mtabAdd">New item</button>
-      <button id="mtabLook">Look</button>
-      <button id="mtabAccess" hidden>Access</button>
-    </div>
-    <div id="mReports">
-      <div class="tabs">
-        <button id="rangeWeek" class="on">Week</button>
-        <button id="rangeMonth">Month</button>
-        <button id="rangeYear">Year</button>
-      </div>
-      <div id="reportBody">Loading…</div>
-      <div id="exportBox" hidden>
-        <h4>Take the report out</h4>
-        <div class="exportline">
-          <label>From <input type="date" id="expFrom"></label>
-          <label>To <input type="date" id="expTo"></label>
-        </div>
-        <div class="exportline" id="expProjectWrap" hidden>
-          <label>Service <select id="expProject"></select></label>
-        </div>
-        <div class="exportline">
-          <button id="expPdf" class="send">Download PDF</button>
-          <button id="expCsv" class="linkbtn">Download Excel (CSV)</button>
-        </div>
-        <div id="expMsg" class="msg"></div>
-      </div>
-    </div>
-    <div id="mStock" hidden>
-      <input type="search" id="stockSearch" placeholder="Search items…" aria-label="Search items" style="width:100%;margin:0 0 10px">
-      <div id="stockList">Loading…</div>
-    </div>
-    <div id="mAdd" hidden>
-      <label for="nName">Item name</label>
-      <input type="text" id="nName" maxlength="120" placeholder="Chalk">
-      <div class="pickuprow">
-        <input type="number" id="nStock" min="0" step="any" value="0" aria-label="Starting stock">
-        <input type="number" id="nPrice" min="0" step="0.01" placeholder="Price, EGP" aria-label="Price for one unit">
-        <input type="text" id="nCat" maxlength="40" placeholder="Category" aria-label="Category">
-      </div>
-      <div class="pickuprow">
-        <input type="text" id="nColour" maxlength="40" placeholder="Colour" aria-label="Colour">
-        <input type="text" id="nMaterial" maxlength="40" placeholder="Material" aria-label="Material">
-      </div>
-      <div class="pickuprow">
-        <input type="text" id="nUnit" maxlength="20" placeholder="Unit, e.g. box" aria-label="Unit">
-        <input type="number" id="nPack" min="0" step="1" placeholder="Pack size" aria-label="Pack size">
-      </div>
-      <label for="nType">Kind</label>
-      <select id="nType"><option value="consumable">Consumable</option><option value="reusable">Reusable</option></select>
-      <button class="send" id="nSave">Add this item</button>
-    </div>
-    <div id="mLook" hidden>
-      <p class="next-hint">These live on the Settings tab of the sheet. Change them here or there.</p>
-      <div id="lookList">Loading…</div>
-    </div>
-    <div id="mAccess" hidden>
-      <h3 class="mtitle">Waiting for access</h3>
-      <div id="accessList">Loading…</div>
-      <h3 class="mtitle">Who can do what</h3>
-      <p class="next-hint">Change someone's role here instead of editing the Role column by hand. An Accompo can make someone a Respo or a J.K.; only an Admin can make an Accompo or an Admin, and the last Admin cannot be stepped down, so there is always someone who can approve accounts.</p>
-      <div id="roleList">Loading…</div>
-    </div>
-    <div class="msg" id="mmsg" role="status"></div>
-    <p class="next-hint" id="mbuild"></p>
-    <button class="close" id="mclose">Close</button>
-  </div>
-</div>
 
 <div id="panel">
   <div id="sheet">
@@ -446,7 +479,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-22.7";
+const PAGE_BUILD = "2026-12-22.9";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -986,10 +1019,9 @@ function openItem(it, preset) {
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if ($("ipanel").style.display === "flex") { e.preventDefault(); closeItem(); }
-  else if ($("ppanel").style.display === "flex") { $("ppanel").style.display = "none"; }
+  else if (pageOpen) { e.preventDefault(); closePage(); }
   else if (!$("acctMenu").hidden) { $("acctMenu").hidden = true; }
   else if ($("panel").style.display === "flex") { $("panel").style.display = "none"; }
-  else if ($("hpanel").style.display === "flex") { $("hpanel").style.display = "none"; }
 });
 
 function msg(text, cls) { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); }
@@ -1122,7 +1154,7 @@ function enterApp() {
 function logout(m) {
   store.del("mej_token"); store.del("mej_name"); store.del("mej_role");
   $("viewSwitch").hidden = true; $("manageBtn").hidden = true; $("acctMenu").hidden = true;
-  $("ppanel").style.display = "none"; $("mpanel").style.display = "none";
+  closePage();
   avatarData = ""; paintAvatar();
   setView("order", false);
   Object.keys(qty).forEach(k => qty[k] = 0);
@@ -1131,7 +1163,7 @@ function logout(m) {
   for (const id of ["note", "reqName", "aName", "search"]) $(id).value = "";
   $("reqQty").value = 1; $("useDate").value = ""; invalidateDraft();
   $("toast").style.display = "none";
-  $("panel").style.display = $("hpanel").style.display = "none";
+  $("panel").style.display = "none"; hidePage();
   $("lines").textContent = $("hlist").textContent = $("hello").textContent = "";
   filter();
   $("acctbar").style.display = "none";
@@ -1256,7 +1288,7 @@ function renderReturnForm(order, row) {
   wrap.append(save,none); row.append(wrap); inputs[0]?.input.focus();
 }
 async function openHistory(pick = "") {
-  $("hpanel").style.display="flex"; $("hlist").textContent="Loading…"; historyMsg("");
+  showPage("history"); $("hlist").textContent="Loading…"; historyMsg("");
   try {
     const res=await api({action:"history",token:getToken(),orderId:pick});
     if (res.error === "AUTH") {logout("Your session expired. Please log in again.");return;}
@@ -1325,8 +1357,55 @@ async function loadAvatar() {
   if (!SCRIPT_URL || !getToken()) return;
   try { const r = await api({action:"photo", token:getToken()}); if (r.ok && r.dataUrl) { avatarData = r.dataUrl; paintAvatar(); } } catch (e) {}
 }
+// My orders, Your profile and Manage store are pages of their own rather than sheets over the market,
+// the same way the two views work. One page is open at a time; the market (or the fulfil list) is put
+// away while it is, and the phone's back button returns to it. The sheet that reviews an order and the
+// item picker are unchanged: they stay over the market.
+let pageOpen = null, pagePushed = false, pageScroll = 0, popGuard = 0;
+const PAGES_ = ["history", "profile", "manage"];
+function showPage(name) {
+  if (PAGES_.indexOf(name) === -1) return;
+  if (pageOpen === name) return;
+  const first = !pageOpen;
+  if (first) pageScroll = window.scrollY || 0;
+  pageOpen = name;
+  PAGES_.forEach(k => { const el = $(k + "View"); if (el) el.hidden = k !== name; });
+  $("marketView").hidden = true;
+  $("fulfilView").hidden = true;
+  $("bar").style.display = "none";
+  // One entry per visit, so back returns to the list rather than reopening the page. The address bar
+  // is left alone: these pages need a session, so a link to one would be useless to anybody else.
+  if (first) { try { history.pushState({ mejPage: name }, ""); pagePushed = true; } catch (e) { pagePushed = false; } }
+  window.scrollTo(0, 0);
+}
+function hidePage() {
+  if (!pageOpen) return;
+  pageOpen = null;
+  PAGES_.forEach(k => { const el = $(k + "View"); if (el) el.hidden = true; });
+  $("marketView").hidden = view !== "order";
+  $("fulfilView").hidden = view !== "fulfil";
+  refresh();
+}
+function closePage() {
+  if (!pageOpen) return;
+  const scroll = pageScroll;
+  hidePage();
+  // The page is gone before the history entry is popped, so a slow popstate cannot flash it back.
+  if (pagePushed) {
+    pagePushed = false;
+    popGuard = Date.now() + 500;
+    try { history.back(); } catch (e) {}
+  }
+  window.scrollTo(0, scroll);
+}
+window.addEventListener("popstate", () => {
+  if (popGuard && Date.now() < popGuard) { popGuard = 0; return; }
+  popGuard = 0;
+  if (pageOpen) hidePage();
+});
 function setView(v, persist) {
   if (v === "fulfil" && !canFulfil()) v = "order";
+  if (pageOpen) closePage();
   view = v;
   if (persist !== false) { try { localStorage.setItem("mej_view", v); } catch (e) {} }
   $("marketView").hidden = v !== "order";
@@ -1744,8 +1823,49 @@ function paintState(r) {
   // Only someone who does not already work orders is offered the Respo request.
   $("prequest").hidden = role !== "jk" || st === "requested" || st === "pending";
 }
+// A J.K. or a Respo can ask to be moved to another service, because people change service between
+// years. The request waits for an Admin; nothing about their shelf changes until it is approved.
+function paintServiceRequest(r) {
+  const box = $("psvc"), btn = $("psvcbtn"), form = $("psvcform"), state = $("psvcstate");
+  if (!box) return;
+  const role = String(r.role || "jk").toLowerCase();
+  const here = String(r.project || "");
+  const want = String(r.serviceRequest || "");
+  form.hidden = true;
+  btn.hidden = false;
+  // An Accompo and an Admin set a service themselves in Manage > Access, so they are not offered this.
+  box.hidden = role !== "jk" && role !== "respo";
+  if (box.hidden) return;
+  if (want) {
+    state.textContent = "You asked to move to " + want + ". An admin has to approve it, and until then you stay in " + here + ".";
+    btn.hidden = true;
+    return;
+  }
+  state.textContent = "";
+  btn.textContent = "Ask to change service";
+  const sel = $("psvcsel");
+  sel.textContent = "";
+  const all = (serviceList() || []).filter(p => p && p.toLowerCase() !== here.toLowerCase());
+  all.forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o); });
+}
+$("psvcbtn").onclick = () => { $("psvcform").hidden = false; $("psvcbtn").hidden = true; $("psvcnote").value = ""; $("psvcsel").focus(); };
+$("psvccancel").onclick = () => { $("psvcform").hidden = true; $("psvcbtn").hidden = false; $("psvcstate").textContent = ""; };
+$("psvcsend").onclick = async () => {
+  const want = $("psvcsel").value;
+  if (!want) { $("psvcstate").textContent = "Pick the service you are in now."; return; }
+  $("psvcsend").disabled = true;
+  $("psvcstate").textContent = "Sending…";
+  try {
+    const r = await api({action: "requestServiceChange", token: getToken(), project: want, note: $("psvcnote").value});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("psvcstate").textContent = r.error || "Could not send the request."; $("psvcsend").disabled = false; return; }
+    $("psvcform").hidden = true;
+    $("psvcstate").textContent = (r.already ? "Your request to move to " + r.project + " is already on file." : "Request sent. An admin will approve it, and until then you stay in " + r.from + ".");
+  } catch (e) { $("psvcstate").textContent = "Could not send the request."; }
+  finally { $("psvcsend").disabled = false; }
+};
 async function openProfile() {
-  $("ppanel").style.display = "flex";
+  showPage("profile");
   $("pmsg").textContent = ""; $("pmsg").className = "msg";
   $("pphone").value = ""; $("pfile").value = ""; profilePhoto = "";
   profileColor = ""; profilePalette = []; profileAuto = ""; colourTouched = false; paintColors();
@@ -1766,10 +1886,12 @@ async function openProfile() {
       ? "The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device."
       : "The store's Apps Script is an older build than this page, so a colour picked here is not kept yet. Deploy the new Code.gs, then reload.";
     paintState(r);
+    paintServiceRequest(r);
     if (r.hasPhoto) { const p = await api({action:"photo", token:getToken()}); if (p.ok && p.dataUrl) { avatarData = p.dataUrl; paintAvatar(); } }
   } catch (e) { $("pmsg").textContent = "Could not load your profile."; $("pmsg").className = "msg err"; }
 }
-$("pclose").onclick = () => { $("ppanel").style.display = "none"; $("acctBtn").focus(); };
+$("pclose").onclick = () => { closePage(); $("acctBtn").focus(); };
+$("pback").onclick = () => { closePage(); $("acctBtn").focus(); };
 $("prequest").onclick = async () => {
   $("prequest").disabled = true;
   $("pmsg").textContent = "Sending…"; $("pmsg").className = "msg";
@@ -1841,7 +1963,7 @@ function mShow(name) {
   Object.keys(panes).forEach(k => { $(panes[k]).hidden = k !== name; $(tabs[k]).classList.toggle("on", k === name); });
 }
 async function openManage() {
-  $("mpanel").style.display = "flex";
+  showPage("manage");
   $("mmsg").textContent = ""; $("mmsg").className = "msg";
   // Each tab follows the role: a Respo gets Stock only, an Accompo adds Reports and New item, and Look
   // and Access belong to an Admin.
@@ -1852,17 +1974,18 @@ async function openManage() {
   if (canManage()) { mShow("reports"); loadReports(reportRange); }
   else { mShow("stock"); }
   renderStockList();
-  if (canOversee()) { loadPending(); loadRoles(); }
+  if (canOversee()) { loadPending(); loadRoles(); loadServiceRequests(); }
   paintBuild();
 }
 $("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
-$("mclose").onclick = () => { $("mpanel").style.display = "none"; $("acctBtn").focus(); };
+$("mclose").onclick = () => { closePage(); $("acctBtn").focus(); };
+$("mback").onclick = () => { closePage(); $("acctBtn").focus(); };
 $("mtabReports").onclick = () => { mShow("reports"); loadReports(reportRange); };
 $("mtabStock").onclick = () => { mShow("stock"); renderStockList(); };
 $("stockSearch").oninput = () => renderStockList();
 $("mtabAdd").onclick = () => mShow("add");
 $("mtabLook").onclick = () => { mShow("look"); loadLook(); };
-$("mtabAccess").onclick = () => { mShow("access"); loadPending(); loadRoles(); };
+$("mtabAccess").onclick = () => { mShow("access"); loadPending(); loadRoles(); loadServiceRequests(); };
 $("rangeWeek").onclick = () => loadReports("week");
 $("rangeMonth").onclick = () => loadReports("month");
 $("rangeYear").onclick = () => loadReports("year");
@@ -2253,6 +2376,55 @@ async function loadRoles() {
     if (!(r.accounts || []).length) box.textContent = "No accounts yet.";
   } catch (e) { box.textContent = "Could not load the accounts."; }
 }
+async function loadServiceRequests() {
+  const box = $("svcList"), wrap = $("svcWrap");
+  if (!box) return;
+  // Only an Admin decides a service change, so nobody else sees the list at all.
+  if (!canAdmin()) { if (wrap) wrap.hidden = true; return; }
+  if (wrap) wrap.hidden = false;
+  box.textContent = "Loading…";
+  try {
+    const r = await api({action: "serviceRequests", token: getToken()});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { box.textContent = r.error || "Could not load the requests."; return; }
+    box.textContent = "";
+    if (!(r.requests || []).length) { box.textContent = "No one has asked to change service."; return; }
+    r.requests.forEach(q => {
+      // Stacked rather than one line: the name, then what they asked and why, then the controls, so
+      // nothing is pushed off the side of a phone.
+      const row = document.createElement("div"); row.className = "svcitem";
+      const who = document.createElement("span"); who.className = "svcline";
+      who.textContent = q.name + " · " + q.from + " to " + q.to;
+      const meta = document.createElement("span"); meta.className = "svcmeta";
+      meta.textContent = (q.at ? "Asked " + q.at : "Asked") + (q.note ? " · " + q.note : "");
+      const ctl = document.createElement("div"); ctl.className = "svcctl";
+      const sel = document.createElement("select");
+      sel.setAttribute("aria-label", "Move " + q.name + " to");
+      (r.projects || []).forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o); });
+      sel.value = q.to;
+      const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
+      const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Decline";
+      const decide = async (approve) => {
+        yes.disabled = true; no.disabled = true;
+        try {
+          const res = await api({action: "decideServiceChange", token: getToken(), name: q.name, approve: approve, project: approve ? sel.value : ""});
+          if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+          $("mmsg").textContent = res.ok
+            ? (approve ? q.name + " is in " + res.project + " now." : q.name + " stays in " + res.from + ".")
+            : (res.error || "Could not save that.");
+          $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+          if (res.ok) { loadServiceRequests(); loadRoles(); }
+        } catch (e) { $("mmsg").textContent = "Could not save that."; $("mmsg").className = "msg err"; }
+        finally { yes.disabled = false; no.disabled = false; }
+      };
+      yes.onclick = () => decide(true);
+      no.onclick = () => decide(false);
+      ctl.append(sel, yes, no);
+      row.append(who, meta, ctl);
+      box.append(row);
+    });
+  } catch (e) { box.textContent = "Could not load the requests."; }
+}
 async function loadPending() {
   const box = $("accessList");
   if (!canOversee()) { box.textContent = "Only an Accompo or an Admin can approve access."; return; }
@@ -2290,7 +2462,8 @@ async function loadPending() {
 }
 
 $("histBtn").onclick=()=>{ $("acctMenu").hidden = true; openHistory(); };
-$("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
+$("hclose").onclick=()=>{closePage(); $("histBtn").focus();};
+$("hback").onclick=()=>{closePage(); $("histBtn").focus();};
 
 if (getToken()) {
   enterApp();
