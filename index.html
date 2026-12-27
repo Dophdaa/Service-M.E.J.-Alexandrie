@@ -116,9 +116,14 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .rtag.diff{background:#fff3d6;border:1px solid #e6c976;color:#7a5c00;white-space:normal}
 .ownerpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;background:#4a4a4a;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ownerpill.none{background:var(--bg);border:1px dashed var(--line);color:var(--muted);font-weight:600}
-.pcolors{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+.wholine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.wholine .whotel{font-size:.82rem;color:var(--accent);font-weight:600;text-decoration:none}
+.pcolors{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
 .pcolors button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 2px #fff;cursor:pointer;font-size:.62rem;font-weight:700;color:#fff}
 .pcolors button[aria-pressed="true"]{border-color:#1a1a1a;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1a1a1a}
+.pcustom{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.pcustom label{font-size:.82rem;color:var(--muted)}
+.pcustom input[type=color]{width:44px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
 .projchips{margin:0 0 6px}
 .pchip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:.82rem;cursor:pointer}
 .pchip.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
@@ -296,7 +301,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="chips" id="chips"></div>
   <div class="empty" id="loadnote" style="display:none">Loading items…</div>
   <div class="grid" id="grid"></div>
-  <div class="empty" id="empty">No items match your search. <button class="linkbtn" id="reqNew">Request it as a new item</button></div>
+  <div class="empty" id="empty"><span id="emptyText">No items match your search.</span> <button class="linkbtn" id="reqNew">Request it as a new item</button></div>
 
   <div class="req" id="reqBox">
     <h3>Can't find what you need?</h3>
@@ -359,10 +364,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <label for="pphone">Phone</label>
       <input type="tel" id="pphone" placeholder="+20 100 000 0000" autocomplete="tel">
       <p class="next-hint">A respo can call this number about an order. Your email is used for order updates.</p>
-      <label id="pcolortitle">Your label colour</label>
-      <div class="pcolors" id="pcolors" role="group" aria-labelledby="pcolortitle"></div>
-      <p class="next-hint" id="pcolornote">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
-      <p class="next-hint" id="ppreview"></p>
+      <div id="pcolorblock">
+        <label id="pcolortitle">Your label colour</label>
+        <div class="pcolors" id="pcolors" role="group" aria-labelledby="pcolortitle"></div>
+        <div class="pcustom">
+          <label for="pcustom">Or any colour you like</label>
+          <input type="color" id="pcustom" value="#4a4a4a">
+        </div>
+        <p class="next-hint" id="pcolornote">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
+        <p class="next-hint" id="ppreview"></p>
+      </div>
       <div class="msg" id="pmsg" role="status"></div>
       <button class="send" id="psave">Save profile</button>
       <div class="pblock">
@@ -501,6 +512,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <div id="roleList">Loading…</div>
       </div>
       <div class="msg" id="mmsg" role="status"></div>
+      <p class="next-hint" id="mmail"></p>
       <p class="next-hint" id="mbuild"></p>
       <button class="close" id="mclose">Back to the market</button>
   </div>
@@ -552,7 +564,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-22.11";
+const PAGE_BUILD = "2026-12-27.13";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -769,7 +781,7 @@ function filter() {
   // A service with nothing in it yet is a normal state, not an error: it says so in plain words.
   if (!shown) {
     const svc = currentProject !== "All" ? currentProject : "";
-    $("empty").textContent = t ? "Nothing matches that search." : (svc ? "Nothing in " + svc + " yet. A respo can still buy it." : "Nothing here yet.");
+    $("emptyText").textContent = t ? "Nothing matches that search." : (svc ? "Nothing in " + svc + " yet. A respo can still buy it." : "Nothing here yet.");
   }
 }
 $("search").addEventListener("input", filter);
@@ -852,17 +864,36 @@ function useCatalog(rows) { ITEMS = groupRows(rows); }
 // A picture uploaded from Manage is stored in the store's Drive, which the browser cannot read directly,
 // so it is fetched once through the site and remembered.
 const photoCache = new Map();
+// Cards ask for their picture one at a time. The asks are collected for a moment and answered in one
+// request per eight pictures, so a page of twenty pictured items costs three round trips instead of
+// twenty, and the page does not sit there for a minute while they queue.
+let photoQueue = [], photoFlush = null;
 async function loadItemPhoto(it) {
   if (!it.hasPhoto) return "";
   const v = it.photoVariant || (it.variants && it.variants[0]) || {colour: "", material: ""};
   const key = it.name.toLowerCase() + "|" + (v.colour || "") + "|" + (v.material || "");
   if (photoCache.has(key)) return photoCache.get(key);
-  try {
-    const r = await api({action: "itemPhoto", token: getToken(), item: it.name, colour: v.colour || "", material: v.material || ""});
-    const src = r && r.ok ? (r.dataUrl || r.photo || "") : "";
-    photoCache.set(key, src);
-    return src;
-  } catch (e) { return ""; }
+  return await new Promise(resolve => {
+    photoQueue.push({key, item: it.name, colour: v.colour || "", material: v.material || "", resolve});
+    if (!photoFlush) photoFlush = setTimeout(flushPhotos, 60);
+  });
+}
+async function flushPhotos() {
+  photoFlush = null;
+  const batch = photoQueue.splice(0, photoQueue.length);
+  for (let i = 0; i < batch.length; i += 8) {
+    const chunk = batch.slice(i, i + 8);
+    let got = [];
+    try {
+      const r = await api({action: "itemPhotos", token: getToken(), items: chunk.map(c => ({item: c.item, colour: c.colour, material: c.material}))});
+      if (r && r.ok && Array.isArray(r.photos)) got = r.photos;
+    } catch (e) { got = []; }
+    chunk.forEach((c, n) => {
+      const src = got[n] || "";
+      if (src) photoCache.set(c.key, src);
+      c.resolve(src);
+    });
+  }
 }
 let loadRevision = 0, appBuild = "", inventoryWarnings = [];
 // The page build is baked into the page; the Apps Script build only arrives with the first catalog
@@ -870,8 +901,9 @@ let loadRevision = 0, appBuild = "", inventoryWarnings = [];
 // moment that answer lands, not only when the panel opens.
 function paintBuild() {
   const tail = appBuild ? " · Apps Script " + appBuild : " · Apps Script build not read yet";
-  if ($("pbuild")) $("pbuild").textContent = "Page build " + PAGE_BUILD + tail;
-  if ($("mbuild")) $("mbuild").textContent = "Page build " + PAGE_BUILD + tail;
+  const took = lastAnswerMs ? " · the store took " + (lastAnswerMs / 1000).toFixed(1) + "s on the last request" : "";
+  if ($("pbuild")) $("pbuild").textContent = "Page build " + PAGE_BUILD + tail + took;
+  if ($("mbuild")) $("mbuild").textContent = "Page build " + PAGE_BUILD + tail + took;
 }
 $("refreshStock").onclick = () => loadStock();
 async function loadStock() {
@@ -886,11 +918,14 @@ async function loadStock() {
     const tk = getToken();
     const response = await fetch(SCRIPT_URL + (tk ? "?token=" + encodeURIComponent(tk) : ""),{cache:"no-store"});
     if (!response.ok) throw Error("Inventory check failed");
-    const j = await response.json();
+    const j = noteAnswer(await response.json());
     if (revision !== loadRevision) return;
     if (j && j.theme) applyTheme(j.theme);
     if (j && j.build) { appBuild = String(j.build); paintBuild(); }
-    if (j && Array.isArray(j.projects)) PROJECTS = j.projects.slice();
+    if (j && Array.isArray(j.projects)) {
+      PROJECTS = j.projects.slice();
+      if (canAdmin() && $("repProject")) fillReportServices(null);
+    }
     if (j && Array.isArray(j.allProjects)) { ALL_PROJECTS = j.allProjects.slice(); fillSignupServices(); }
     if (j && j.defaultProject) DEFAULT_PROJECT = String(j.defaultProject);
     inventoryWarnings = j && Array.isArray(j.warnings) ? j.warnings : [];
@@ -1161,7 +1196,11 @@ $("send").onclick = async () => {
     loadStock();
     $("note").value = ""; $("useDate").value = ""; $("pickupDate").value = ""; $("pickupTime").value = ""; invalidateDraft();
     $("panel").style.display = "none";
-    $("toast").textContent = "Order sent! Thank you, " + acctName() + ".";
+    // Who the order email reached, named, so a wrong recipient is seen at the moment it happens.
+    const n = res.notice || {};
+    const told = [n.to].concat(String(n.cc || "").split(",")).map(x => String(x || "").trim()).filter(Boolean);
+    $("toast").textContent = "Order sent! Thank you, " + acctName() + "."
+      + (n.sent ? (told.length ? " Emailed: " + told.join(", ") + "." : "") : " No email went out: " + (n.reason || "check the mail settings."));
     $("toast").style.display = "block";
     setTimeout(() => { $("toast").style.display = "none"; }, 4000);
   } catch (e) { msg("Could not confirm the order. Try sending this same draft again, or check My orders.", "err"); }
@@ -1208,9 +1247,13 @@ try { paintTheme(JSON.parse(store.get("mej_theme") || "null")); } catch (e) {}
 
 function getToken() { return store.get("mej_token"); }
 function acctName() { return store.get("mej_name") || ""; }
+// The store answers every request with how long it spent on it, so a slow screen can be told apart from
+// a slow phone. It is shown under the build labels, and nowhere else.
+let lastAnswerMs = 0;
+function noteAnswer(j) { if (j && typeof j.ms === "number" && j.ms >= 0) { lastAnswerMs = j.ms; paintBuild(); } return j; }
 async function api(body) {
   const r = await fetch(SCRIPT_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)});
-  return await r.json();
+  return noteAnswer(await r.json());
 }
 function aMsg(t, cls) { $("aMsg").textContent = t || ""; $("aMsg").className = "msg " + (cls || ""); }
 function enterApp() {
@@ -1306,18 +1349,20 @@ function renderReturnForm(order, row) {
   intro.textContent = hasReusable
     ? "Enter how many of each came back, and how many of those came back damaged. A Respo checks them in, then they go back into stock. Anything you leave out stays off the count, used up or lost. Amounts, not packs. One report per order."
     : "Enter the unused amount, not packs. A Respo checks it in, then it goes back into stock. Submit one report for this order.";
+  if (hasReusable) intro.textContent = "Enter how much came back or was left unused, and how many of those came back damaged. A Respo checks them in, then the good ones go back into stock. Anything you leave out stays off the count, used up or lost. Amounts, not packs. One report per order.";
   wrap.append(intro);
-  if (hasReusable) {
-    const head=document.createElement("div"); head.className="return-head";
-    const a=document.createElement("span"), b=document.createElement("span"), c=document.createElement("span");
-    b.textContent="Came back"; c.textContent="Damaged";
-    head.append(a,b,c); wrap.append(head);
-  }
+  // Every order gets the captions and every row keeps the same three columns, so a consumable line's
+  // box can never end up drawn under the Damaged caption with nothing beside it saying otherwise.
+  const head=document.createElement("div"); head.className="return-head";
+  const a=document.createElement("span"), b=document.createElement("span"), c=document.createElement("span");
+  b.textContent = hasReusable ? "Came back / unused" : "Unused";
+  c.textContent = hasReusable ? "Damaged" : "";
+  head.append(a,b,c); wrap.append(head);
   const inputs=order.reserved.map((line,i)=>{
     const field=document.createElement("div"); field.className="return-row";
     const reusable = line.kind === "reusable";
     const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
-    if (reusable) field.classList.add("three");
+    field.classList.add("three");
     input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step="any"; input.value="0"; input.required=true;
     input.setAttribute("aria-label","How many came back of "+line.item);
     const variantText=[line.colour,line.material].filter(Boolean).join(", ");
@@ -1331,6 +1376,10 @@ function renderReturnForm(order, row) {
       dmg.setAttribute("aria-label","How many came back damaged of "+line.item);
       dmg.placeholder="damaged"; dmg.title="Of the pieces that came back, how many are damaged";
       field.append(dmg);
+    } else {
+      // Nothing consumable can come back damaged, but the empty cell keeps the unused box in its own
+      // column instead of sliding under the Damaged caption.
+      const blank=document.createElement("span"); blank.setAttribute("aria-hidden","true"); field.append(blank);
     }
     wrap.append(field);
     return {item:line.item, colour:line.colour || "", material:line.material || "", input, dmg};
@@ -1384,9 +1433,11 @@ async function openHistory(pick = "") {
       row.append(top,body);
       if (o.purpose) {const p=document.createElement("div"); p.className="return-date"; p.textContent="For: "+o.purpose; row.append(p);}
       if (o.respo) {
-        const who=document.createElement("div"); who.className="return-date";
-        who.textContent="Working on it: "+o.respo;
-        if (o.respoPhone) {const tel=document.createElement("a"); tel.href="tel:"+o.respoPhone.replace(/[^+\d]/g,""); tel.textContent=" · "+o.respoPhone; who.append(tel);}
+        // Who is working on it, in the colour that person picked, so it reads at a glance instead of
+        // being one more grey line under the order.
+        const who=document.createElement("div"); who.className="wholine";
+        who.append(ownerPill(o.respo, o.respoColor, "", "Working on it: "));
+        if (o.respoPhone) {const tel=document.createElement("a"); tel.className="whotel"; tel.href="tel:"+o.respoPhone.replace(/[^+\d]/g,""); tel.textContent=o.respoPhone; who.append(tel);}
         row.append(who);
       }
       if (o.useDate) {const date=document.createElement("div"); date.className="return-date"; date.textContent="Use date: "+prettyDay(o.useDate); row.append(date);}
@@ -1562,12 +1613,13 @@ function readableOn(hex) {
   const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   return lum > 0.6 ? "#1a1a1a" : "#fff";
 }
-function ownerPill(who, colour, since) {
+function ownerPill(who, colour, since, caption) {
   const p = document.createElement("span");
-  if (!who) { p.className = "ownerpill none"; p.textContent = "Respo: nobody yet"; return p; }
+  const word = caption === undefined ? "Respo: " : caption;
+  if (!who) { p.className = "ownerpill none"; p.textContent = word + "nobody yet"; return p; }
   const bg = colour || "#4a4a4a";
   p.className = "ownerpill"; p.style.background = bg; p.style.color = readableOn(bg);
-  p.textContent = "Respo: " + who;
+  p.textContent = word + who;
   if (since) p.title = "Working on it since " + since;
   return p;
 }
@@ -1875,6 +1927,13 @@ function paintColors() {
     b.onclick = () => { profileColor = c; colourTouched = true; paintColors(); };
     box.append(b);
   });
+  const own = $("pcustom");
+  if (own) {
+    // A colour from the swatches lights the swatch; a colour of your own does not match any of them, so
+    // the picker keeps it and the preview follows it.
+    own.value = profileColor || profileAuto || "#4a4a4a";
+    own.oninput = own.onchange = () => { profileColor = own.value; colourTouched = true; paintColors(); };
+  }
   const prev = $("ppreview");
   if (prev) { prev.textContent = ""; prev.append("Your name will look like this: "); prev.append(ownerPill($("hello").textContent || "you", profileColor || profileAuto, "")); }
 }
@@ -1893,6 +1952,9 @@ function paintState(r) {
   if (role === "jk" && (st === "requested" || st === "pending")) text = "Access: J.K. Your request to be a Respo is waiting for approval.";
   else if (role === "jk" && st === "removed") text = "Access: J.K. A previous Respo request was removed.";
   $("pstate").textContent = text;
+  // Only someone who works an order carries a label, so a J.K. is not offered a colour at all.
+  const block = $("pcolorblock");
+  if (block) block.hidden = !(role === "respo" || role === "accompo" || role === "admin");
   // Only someone who does not already work orders is offered the Respo request.
   $("prequest").hidden = role !== "jk" || st === "requested" || st === "pending";
 }
@@ -2121,6 +2183,22 @@ async function openManage() {
   renderStockList();
   if (canOversee()) { aShow("signup"); loadRoles(); }
   paintBuild();
+  loadMailRouting();
+}
+// Who a new order's email reaches, worked out by the store itself rather than described here, so the
+// list on the page cannot drift from the list the email uses.
+async function loadMailRouting() {
+  const line = $("mmail");
+  if (!line) return;
+  if (!canManage()) { line.textContent = ""; return; }
+  line.textContent = "Checking who order emails go to…";
+  try {
+    const r = await api({action: "mailRouting", token: getToken()});
+    if (!r || !r.ok) { line.textContent = ""; return; }
+    const list = (r.newOrder || []).join(", ") || "nobody yet";
+    line.textContent = "New orders for " + r.project + " are emailed to: " + list
+      + ". Taking an order emails the person who asked, with the admin copied. No other Respo is emailed.";
+  } catch (e) { line.textContent = ""; }
 }
 $("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
 $("mclose").onclick = () => { closePage(); $("acctBtn").focus(); };
@@ -2177,11 +2255,16 @@ function fillReportServices(r) {
     if (hint) hint.textContent = "Your report covers your own service.";
     return;
   }
-  if (sel.options.length) return;
+  const names = (PROJECTS.length ? PROJECTS : [DEFAULT_PROJECT]).filter(Boolean);
+  const want = ["all"].concat(names), have = Array.from(sel.options).map(o => o.value);
+  if (have.length === want.length && have.every((v, i) => v === want[i])) return;
+  const keep = sel.value;
+  sel.textContent = "";
   const all = document.createElement("option"); all.value = "all"; all.textContent = "All Service MEJ"; sel.append(all);
-  (PROJECTS.length ? PROJECTS : [DEFAULT_PROJECT]).filter(Boolean).forEach(p => {
+  names.forEach(p => {
     const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o);
   });
+  sel.value = want.indexOf(keep) !== -1 ? keep : "all";
   if (hint) hint.textContent = "Pick one service or all of them. The summary and the download both follow this.";
 }
 function saveFile(name, mime, body, base64) {
