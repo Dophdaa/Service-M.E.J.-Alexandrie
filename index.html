@@ -183,6 +183,12 @@ header .logomark{font-size:1.2rem}
 #psvc{margin:2px 0 10px}
 #psvc label{display:block;margin:6px 0 4px}
 #psvc select,#psvc input{width:100%;box-sizing:border-box}
+.pblock{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+.pblock h3{margin:0 0 4px;font-size:1rem}
+.acrow{display:flex;gap:8px;margin-top:8px}
+.acrow .linkbtn{margin-left:0;flex:1}
+.send2{width:100%;margin-top:12px;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+.send2:disabled{opacity:.5}
 #psvc .svcrow{display:flex;gap:8px;margin-top:8px}
 #psvc .svcrow .linkbtn{margin-left:0;flex:1}
 #prequest{margin-top:4px}
@@ -201,6 +207,15 @@ header .logomark{font-size:1.2rem}
 .svcitem .svcctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .svcitem .svcctl select{flex:1;min-width:120px}
 .svcitem .svcctl .linkbtn{margin-left:0}
+.bulkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 6px}
+.bulkbar .linkbtn{margin-left:0;padding:7px 11px}
+.allbox{display:flex;align-items:center;gap:6px;margin:0;font-size:.85rem;font-weight:600}
+.allbox input,.svcline input{margin:0 4px 0 0}
+.svcline{display:flex;align-items:flex-start;gap:4px;margin-bottom:2px}
+.svcline input{margin-top:3px}
+.pickrow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.pickrow label{margin:0;font-size:.85rem;font-weight:600;white-space:nowrap}
+.pickrow select{flex:1;min-width:0}
 #reportBody h4{margin:14px 0 6px;font-size:.9rem}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .send{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
@@ -350,6 +365,40 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <p class="next-hint" id="ppreview"></p>
       <div class="msg" id="pmsg" role="status"></div>
       <button class="send" id="psave">Save profile</button>
+      <div class="pblock">
+        <h3>Email</h3>
+        <p class="next-hint" id="pemailnow"></p>
+        <button type="button" class="linkbtn" id="pemailbtn">Change email</button>
+        <div id="pemailform" hidden>
+          <label for="pemailnew">New email</label>
+          <input type="email" id="pemailnew" autocomplete="email" placeholder="you@example.com">
+          <div class="acrow">
+            <button type="button" class="linkbtn" id="pemailsend">Send code</button>
+            <button type="button" class="linkbtn" id="pemailcancel">Cancel</button>
+          </div>
+        </div>
+        <div id="pemailcode" hidden>
+          <label for="pemailinput">Code from your email</label>
+          <input type="text" id="pemailinput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 digits">
+          <div class="acrow">
+            <button type="button" class="linkbtn" id="pemailconfirm">Confirm change</button>
+            <button type="button" class="linkbtn" id="pemailagain">Send a new code</button>
+          </div>
+        </div>
+        <p class="next-hint" id="pemailmsg"></p>
+      </div>
+      <div class="pblock">
+        <h3>Password</h3>
+        <p class="next-hint">At least 8 characters. Letters, numbers and symbols all work.</p>
+        <label for="pcurpass">Current password</label>
+        <input type="password" id="pcurpass" autocomplete="current-password">
+        <label for="pnewpass">New password</label>
+        <input type="password" id="pnewpass" autocomplete="new-password">
+        <label for="pnewpass2">New password again</label>
+        <input type="password" id="pnewpass2" autocomplete="new-password">
+        <div class="msg" id="ppassmsg" role="status"></div>
+        <button class="send2" id="ppasssave">Change password</button>
+      </div>
       <p class="next-hint" id="pbuild"></p>
       <button class="close" id="pclose">Back to the market</button>
   </div>
@@ -365,6 +414,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <button id="mtabAccess" hidden>Access</button>
       </div>
       <div id="mReports">
+        <div class="pickrow"><label for="repProject">Service</label><select id="repProject"></select></div>
+        <p class="next-hint" id="repProjectHint"></p>
         <div class="tabs">
           <button id="rangeWeek" class="on">Week</button>
           <button id="rangeMonth">Month</button>
@@ -376,9 +427,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
           <div class="exportline">
             <label>From <input type="date" id="expFrom"></label>
             <label>To <input type="date" id="expTo"></label>
-          </div>
-          <div class="exportline" id="expProjectWrap" hidden>
-            <label>Service <select id="expProject"></select></label>
           </div>
           <div class="exportline">
             <button id="expPdf" class="send">Download PDF</button>
@@ -416,13 +464,38 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <div id="lookList">Loading…</div>
       </div>
       <div id="mAccess" hidden>
-        <div id="svcWrap">
-          <h3 class="mtitle">Service change requests</h3>
+        <div class="tabs" id="atabs">
+          <button type="button" data-atab="signup" class="on">Website</button>
+          <button type="button" data-atab="respo">Respo</button>
+          <button type="button" data-atab="service" id="atabService">Service</button>
+        </div>
+        <div id="aSignup">
+          <div class="bulkbar">
+            <label class="allbox"><input type="checkbox" id="aSignupAll"> Select all</label>
+            <button type="button" class="linkbtn" id="aSignupYes">Approve</button>
+            <button type="button" class="linkbtn" id="aSignupNo">Decline</button>
+          </div>
+          <p class="next-hint">People who asked for an account on the site. Approving lets them log in and order.</p>
+          <div id="accessList">Loading…</div>
+        </div>
+        <div id="aRespo" hidden>
+          <div class="bulkbar">
+            <label class="allbox"><input type="checkbox" id="aRespoAll"> Select all</label>
+            <button type="button" class="linkbtn" id="aRespoYes">Approve</button>
+            <button type="button" class="linkbtn" id="aRespoNo">Decline</button>
+          </div>
+          <p class="next-hint">People who asked to be a Respo from their own profile. Approving makes them a Respo and keeps their access line in step. An Accompo is made directly by an Admin in Who can do what, so there is no request for it.</p>
+          <div id="respoList">Loading…</div>
+        </div>
+        <div id="aService" hidden>
+          <div class="bulkbar">
+            <label class="allbox"><input type="checkbox" id="aServiceAll"> Select all</label>
+            <button type="button" class="linkbtn" id="aServiceYes">Approve</button>
+            <button type="button" class="linkbtn" id="aServiceNo">Decline</button>
+          </div>
           <p class="next-hint">A J.K. or a Respo can ask to move service. Approving moves them: their Project changes on the spot and they order from the new shelf the next time they load a page. Until then they stay where they are.</p>
           <div id="svcList">Loading…</div>
         </div>
-        <h3 class="mtitle">Waiting for access</h3>
-        <div id="accessList">Loading…</div>
         <h3 class="mtitle">Who can do what</h3>
         <p class="next-hint">Change someone's role here instead of editing the Role column by hand. An Accompo can make someone a Respo or a J.K.; only an Admin can make an Accompo or an Admin, and the last Admin cannot be stepped down, so there is always someone who can approve accounts.</p>
         <div id="roleList">Loading…</div>
@@ -479,7 +552,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-22.9";
+const PAGE_BUILD = "2026-12-22.11";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -1868,6 +1941,10 @@ async function openProfile() {
   showPage("profile");
   $("pmsg").textContent = ""; $("pmsg").className = "msg";
   $("pphone").value = ""; $("pfile").value = ""; profilePhoto = "";
+  resetEmailChange(); $("pemailbtn").hidden = false;
+  $("pcurpass").value = ""; $("pnewpass").value = ""; $("pnewpass2").value = "";
+  $("ppassmsg").textContent = ""; $("ppassmsg").className = "msg";
+  $("pemailmsg").textContent = ""; $("pemailmsg").className = "next-hint";
   profileColor = ""; profilePalette = []; profileAuto = ""; colourTouched = false; paintColors();
   $("pstate").textContent = "Loading…";
   paintBuild();
@@ -1877,6 +1954,8 @@ async function openProfile() {
     if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
     if (!r.ok) { $("pmsg").textContent = r.error || "Could not load your profile."; $("pmsg").className = "msg err"; return; }
     $("pphone").value = r.phone || "";
+    $("pemailnow").textContent = r.email ? "Your email: " + r.email : "No email on file yet. An Admin has to set one before it can be changed here.";
+    $("pemailbtn").hidden = !r.email;
     const sent = Array.isArray(r.labelColors) && r.labelColors.length ? r.labelColors : null;
     if ($("pproject")) $("pproject").textContent = r.project ? "Service: " + r.project : "";
     profileColor = r.labelColor || ""; profilePalette = sent || PALETTE_.slice(); profileAuto = r.autoColor || "";
@@ -1955,6 +2034,72 @@ $("psave").onclick = async () => {
   finally { $("psave").disabled = false; }
 };
 
+// ---- Account: changing the email, and changing the password ---------------------------------
+// The code for a new email goes to the address already on file, so a phone left open with a session on
+// it cannot move the account to an address its borrower controls.
+let emailTicket = "";
+function resetEmailChange() {
+  emailTicket = "";
+  $("pemailform").hidden = true;
+  $("pemailcode").hidden = true;
+  $("pemailnew").value = ""; $("pemailinput").value = "";
+}
+$("pemailbtn").onclick = () => {
+  $("pemailmsg").textContent = ""; $("pemailmsg").className = "next-hint";
+  $("pemailform").hidden = false; $("pemailcode").hidden = true; $("pemailbtn").hidden = true;
+  $("pemailnew").value = ""; $("pemailnew").focus();
+};
+$("pemailcancel").onclick = () => { resetEmailChange(); $("pemailbtn").hidden = false; };
+$("pemailagain").onclick = () => { $("pemailcode").hidden = true; $("pemailform").hidden = false; $("pemailnew").focus(); };
+$("pemailsend").onclick = async () => {
+  const want = $("pemailnew").value.trim();
+  $("pemailmsg").className = "next-hint";
+  if (!want) { $("pemailmsg").textContent = "Type the new email address first."; $("pemailmsg").className = "next-hint err"; return; }
+  $("pemailsend").disabled = true; $("pemailmsg").textContent = "Sending the code…";
+  try {
+    const r = await api({action:"emailChangeStart", token:getToken(), email:want});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("pemailmsg").textContent = r.error || "Could not send the code."; $("pemailmsg").className = "next-hint err"; return; }
+    emailTicket = r.ticket;
+    $("pemailform").hidden = true; $("pemailcode").hidden = false;
+    $("pemailinput").value = ""; $("pemailinput").focus();
+    $("pemailmsg").textContent = "A 6-digit code was sent to " + r.sentTo + ", the address already on your account. It works for " + r.minutes + " minutes.";
+  } catch (e) { $("pemailmsg").textContent = "Could not send the code."; $("pemailmsg").className = "next-hint err"; }
+  finally { $("pemailsend").disabled = false; }
+};
+$("pemailconfirm").onclick = async () => {
+  const code = $("pemailinput").value.replace(/\D/g, "");
+  if (code.length !== 6) { $("pemailmsg").textContent = "Enter the 6 digits from the email."; $("pemailmsg").className = "next-hint err"; return; }
+  $("pemailconfirm").disabled = true; $("pemailmsg").textContent = "Checking the code…";
+  try {
+    const r = await api({action:"emailChangeConfirm", token:getToken(), ticket:emailTicket, code:code});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("pemailmsg").textContent = r.error || "Could not confirm the code."; $("pemailmsg").className = "next-hint err"; return; }
+    resetEmailChange(); $("pemailbtn").hidden = false;
+    $("pemailnow").textContent = "Your email: " + r.email;
+    $("pemailmsg").textContent = "Your email is now " + r.email + ". Order updates go there." + (r.told ? " The old address was told about the change." : "");
+  } catch (e) { $("pemailmsg").textContent = "Could not confirm the code."; $("pemailmsg").className = "next-hint err"; }
+  finally { $("pemailconfirm").disabled = false; }
+};
+$("ppasssave").onclick = async () => {
+  const cur = $("pcurpass").value, a = $("pnewpass").value, b = $("pnewpass2").value;
+  $("ppassmsg").className = "msg";
+  if (a.length < 8) { $("ppassmsg").textContent = "Use at least 8 characters for your new password."; $("ppassmsg").className = "msg err"; return; }
+  if (a !== b) { $("ppassmsg").textContent = "The two new passwords are not the same."; $("ppassmsg").className = "msg err"; return; }
+  $("ppasssave").disabled = true; $("ppassmsg").textContent = "Saving…";
+  try {
+    const r = await api({action:"changePassword", token:getToken(), currentPassword:cur, newPassword:a});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("ppassmsg").textContent = r.error || "Could not change your password."; $("ppassmsg").className = "msg err"; return; }
+    $("pcurpass").value = ""; $("pnewpass").value = ""; $("pnewpass2").value = "";
+    $("ppassmsg").textContent = r.signedOut
+      ? "Password changed. " + r.signedOut + (r.signedOut === 1 ? " other device was" : " other devices were") + " signed out; this one stays signed in."
+      : "Password changed.";
+    $("ppassmsg").className = "msg ok";
+  } catch (e) { $("ppassmsg").textContent = "Could not change your password. Try again."; $("ppassmsg").className = "msg err"; }
+  finally { $("ppasssave").disabled = false; }
+};
+
 // ---- Manage: reports, stock levels, new items, access requests ------------------------------
 let reportRange = "week";
 function mShow(name) {
@@ -1974,7 +2119,7 @@ async function openManage() {
   if (canManage()) { mShow("reports"); loadReports(reportRange); }
   else { mShow("stock"); }
   renderStockList();
-  if (canOversee()) { loadPending(); loadRoles(); loadServiceRequests(); }
+  if (canOversee()) { aShow("signup"); loadRoles(); }
   paintBuild();
 }
 $("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
@@ -1985,7 +2130,8 @@ $("mtabStock").onclick = () => { mShow("stock"); renderStockList(); };
 $("stockSearch").oninput = () => renderStockList();
 $("mtabAdd").onclick = () => mShow("add");
 $("mtabLook").onclick = () => { mShow("look"); loadLook(); };
-$("mtabAccess").onclick = () => { mShow("access"); loadPending(); loadRoles(); loadServiceRequests(); };
+$("mtabAccess").onclick = () => { mShow("access"); aShow("signup"); loadRoles(); };
+$("repProject").onchange = () => loadReports(reportRange);
 $("rangeWeek").onclick = () => loadReports("week");
 $("rangeMonth").onclick = () => loadReports("month");
 $("rangeYear").onclick = () => loadReports("year");
@@ -2012,14 +2158,31 @@ function exportSetup() {
   const now = new Date();
   if (!$("expFrom").value) $("expFrom").value = iso(new Date(now.getFullYear(), now.getMonth(), 1));
   if (!$("expTo").value) $("expTo").value = iso(now);
-  $("expProjectWrap").hidden = !canAdmin();
-  const sel = $("expProject");
-  if (canAdmin() && !sel.options.length) {
-    const all = document.createElement("option"); all.value = "all"; all.textContent = "All Service MEJ"; sel.append(all);
-    (PROJECTS.length ? PROJECTS : [DEFAULT_PROJECT]).filter(Boolean).forEach(p => {
-      const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o);
-    });
+  // The picker starts on the service the report is already showing, so nothing changes until it is
+  // touched. An Accompo gets one locked option, filled from the server's answer below.
+  if (canAdmin() && !$("repProject").options.length) fillReportServices(null);
+}
+// Every service for an Admin, plus All Service MEJ. For an Accompo, the one service the server says
+// their report covers, locked rather than hidden so it is clear what the numbers are counting.
+function fillReportServices(r) {
+  const sel = $("repProject"), hint = $("repProjectHint");
+  if (!sel) return;
+  if (!canAdmin()) {
+    const mine = (r && r.project) || "";
+    if (!mine) { sel.textContent = ""; return; }
+    if (sel.options.length === 1 && sel.options[0].value === mine) return;
+    sel.textContent = "";
+    const o = document.createElement("option"); o.value = mine; o.textContent = mine; sel.append(o);
+    sel.disabled = true;
+    if (hint) hint.textContent = "Your report covers your own service.";
+    return;
   }
+  if (sel.options.length) return;
+  const all = document.createElement("option"); all.value = "all"; all.textContent = "All Service MEJ"; sel.append(all);
+  (PROJECTS.length ? PROJECTS : [DEFAULT_PROJECT]).filter(Boolean).forEach(p => {
+    const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o);
+  });
+  if (hint) hint.textContent = "Pick one service or all of them. The summary and the download both follow this.";
 }
 function saveFile(name, mime, body, base64) {
   const a = document.createElement("a");
@@ -2033,7 +2196,7 @@ async function takeReport(kind) {
   $("expMsg").className = "msg"; $("expMsg").textContent = "Building the report…";
   try {
     const r = await api({action: "reportExport", token: getToken(), from: $("expFrom").value, to: $("expTo").value,
-      project: canAdmin() ? $("expProject").value : ""});
+      project: canAdmin() ? $("repProject").value : ""});
     if (!r.ok) { $("expMsg").textContent = r.error || "Could not build the report."; $("expMsg").className = "msg err"; return; }
     if (kind === "pdf") {
       if (!r.pdf) { $("expMsg").textContent = r.pdfError || "The PDF could not be built."; $("expMsg").className = "msg err"; return; }
@@ -2053,10 +2216,14 @@ async function loadReports(range) {
   ["week","month","year"].forEach(r => $("range" + r[0].toUpperCase() + r.slice(1)).classList.toggle("on", r === range));
   const box = $("reportBody"); box.textContent = "Loading…";
   try {
-    const r = await api({action: "reports", token: getToken(), range: range});
+    const r = await api({action: "reports", token: getToken(), range: range,
+      project: canAdmin() ? $("repProject").value : ""});
     if (!r.ok) { box.textContent = r.error || "Could not load the report."; return; }
+    fillReportServices(r);
     box.textContent = "";
-    const span = document.createElement("p"); span.className = "next-hint"; span.textContent = r.from + " to " + r.to; box.append(span);
+    const span = document.createElement("p"); span.className = "next-hint";
+    span.textContent = r.from + " to " + r.to + " · " + (r.project && r.project !== "all" ? r.project : "All services");
+    box.append(span);
     reportRows(box, "", [["Orders", fmt(r.orders)], ["Items", fmt(r.pieces)], ["Paid", money(r.paid)]]);
     reportRows(box, "What was ordered", r.items.map(i => [i.item, fmt(i.pieces)]));
     reportRows(box, "Lost and damaged", r.losses.map(l => [l.item, (l.lost ? "lost " + fmt(l.lost) : "") + (l.lost && l.damaged ? ", " : "") + (l.damaged ? "damaged " + fmt(l.damaged) : "")]));
@@ -2376,88 +2543,218 @@ async function loadRoles() {
     if (!(r.accounts || []).length) box.textContent = "No accounts yet.";
   } catch (e) { box.textContent = "Could not load the accounts."; }
 }
+// ---- Requests: three groups, each with its own list, a select-all and one decision for the ticked rows
+const BULK_ = {
+  signup: { action: "bulkDecideSignup", list: "accessList", all: "aSignupAll", yes: "aSignupYes", no: "aSignupNo" },
+  respo: { action: "bulkDecideRespo", list: "respoList", all: "aRespoAll", yes: "aRespoYes", no: "aRespoNo" },
+  service: { action: "bulkDecideService", list: "svcList", all: "aServiceAll", yes: "aServiceYes", no: "aServiceNo" }
+};
+// One request line: a tick box and the name, then what they asked for, then the buttons. The buttons
+// work on one row; the bar at the top of the list works on every ticked row at once.
+function reqRow(box, name, line, meta, build) {
+  const row = document.createElement("div"); row.className = "svcitem";
+  const label = document.createElement("label"); label.className = "svcline";
+  const tick = document.createElement("input"); tick.type = "checkbox"; tick.dataset.name = name;
+  tick.setAttribute("aria-label", "Select " + name);
+  const text = document.createElement("span"); text.textContent = line;
+  label.append(tick, text);
+  const sub = document.createElement("span"); sub.className = "svcmeta"; sub.textContent = meta || "";
+  const ctl = document.createElement("div"); ctl.className = "svcctl";
+  if (build) build(ctl);
+  row.append(label);
+  if (meta) row.append(sub);
+  row.append(ctl);
+  box.append(row);
+  return row;
+}
+function bulkSelected(kind) {
+  const cfg = BULK_[kind];
+  return Array.from($(cfg.list).querySelectorAll("input[type=checkbox][data-name]")).filter(c => c.checked).map(c => c.dataset.name);
+}
+// The buttons say how many rows they will act on, and the select-all box follows the rows.
+function bulkSay(kind) {
+  const cfg = BULK_[kind];
+  const rows = Array.from($(cfg.list).querySelectorAll("input[type=checkbox][data-name]"));
+  const on = rows.filter(c => c.checked).length;
+  $(cfg.all).checked = rows.length > 0 && on === rows.length;
+  $(cfg.yes).textContent = on ? "Approve " + on : "Approve";
+  $(cfg.no).textContent = on ? "Decline " + on : "Decline";
+}
+// A batch is a shortcut for clicking each row, so it is decided row by row on the server: what a person
+// may approve there, they may approve here, and a row that is refused says why while the rest go ahead.
+async function bulkGo(kind, approve) {
+  const cfg = BULK_[kind];
+  const names = bulkSelected(kind);
+  const verb = approve ? "approve" : "decline";
+  if (!names.length) { $("mmsg").textContent = "Tick the requests you want to " + verb + " first."; $("mmsg").className = "msg err"; return; }
+  $(cfg.yes).disabled = true; $(cfg.no).disabled = true;
+  $("mmsg").textContent = (approve ? "Approving " : "Declining ") + names.length + "\u2026"; $("mmsg").className = "msg";
+  try {
+    const res = await api({action: cfg.action, token: getToken(), names: names, approve: approve});
+    if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!res.ok) { $("mmsg").textContent = res.error || "Could not save that."; $("mmsg").className = "msg err"; return; }
+    const bad = (res.done || []).filter(d => !d.ok);
+    const bits = [];
+    if (res.approved) bits.push("Approved " + res.approved + ".");
+    if (res.declined) bits.push("Declined " + res.declined + ".");
+    if (bad.length) {
+      const shown = bad.slice(0, 3).map(d => d.name + ": " + d.error);
+      bits.push(bad.length + " could not be " + (approve ? "approved" : "declined") + ". " + shown.join(" \u00b7 ")
+        + (bad.length > 3 ? " \u00b7 and " + (bad.length - 3) + " more." : ""));
+    }
+    $("mmsg").textContent = bits.join(" ") || "Nothing changed.";
+    $("mmsg").className = "msg " + (bad.length ? "err" : "ok");
+    loadRequests();
+  } catch (e) { $("mmsg").textContent = "Could not save that."; $("mmsg").className = "msg err"; }
+  finally { $(cfg.yes).disabled = false; $(cfg.no).disabled = false; }
+}
+Object.keys(BULK_).forEach(kind => {
+  const cfg = BULK_[kind];
+  $(cfg.all).onchange = () => {
+    const on = $(cfg.all).checked;
+    Array.from($(cfg.list).querySelectorAll("input[type=checkbox][data-name]")).forEach(c => { c.checked = on; });
+    bulkSay(kind);
+  };
+  $(cfg.yes).onclick = () => bulkGo(kind, true);
+  $(cfg.no).onclick = () => bulkGo(kind, false);
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (!t || t.type !== "checkbox" || !t.dataset || !t.dataset.name) return;
+  Object.keys(BULK_).forEach(kind => { if ($(BULK_[kind].list).contains(t)) bulkSay(kind); });
+});
+// The three groups of requests are tabs of their own inside Access, so a screenful of one kind never
+// hides another.
+function aShow(name) {
+  const panes = { signup: "aSignup", respo: "aRespo", service: "aService" };
+  $("atabService").hidden = !canAdmin();
+  Object.keys(panes).forEach(k => { $(panes[k]).hidden = k !== name; });
+  Array.from($("atabs").querySelectorAll("button")).forEach(b => b.classList.toggle("on", b.dataset.atab === name));
+  if (name === "signup") loadPending();
+  if (name === "respo") loadRespoRequests();
+  if (name === "service") loadServiceRequests();
+}
+Array.from($("atabs").querySelectorAll("button")).forEach(b => { b.onclick = () => aShow(b.dataset.atab); });
+// After a decision only the list in front of the person is rebuilt, so one approval costs one call.
+function loadRequests() {
+  if (!canOversee()) return;
+  const on = Array.from($("atabs").querySelectorAll("button")).filter(b => b.classList.contains("on"))[0];
+  aShow(on ? on.dataset.atab : "signup");
+  loadRoles();
+}
+
 async function loadServiceRequests() {
-  const box = $("svcList"), wrap = $("svcWrap");
+  const box = $("svcList");
   if (!box) return;
-  // Only an Admin decides a service change, so nobody else sees the list at all.
-  if (!canAdmin()) { if (wrap) wrap.hidden = true; return; }
-  if (wrap) wrap.hidden = false;
-  box.textContent = "Loading…";
+  // Only an Admin decides a service change, so nobody else gets the tab at all.
+  if (!canAdmin()) { $("atabService").hidden = true; return; }
+  $("atabService").hidden = false;
+  box.textContent = "Loading\u2026";
   try {
     const r = await api({action: "serviceRequests", token: getToken()});
     if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
     if (!r.ok) { box.textContent = r.error || "Could not load the requests."; return; }
     box.textContent = "";
-    if (!(r.requests || []).length) { box.textContent = "No one has asked to change service."; return; }
+    if (!(r.requests || []).length) { box.textContent = "No one has asked to change service."; bulkSay("service"); return; }
     r.requests.forEach(q => {
-      // Stacked rather than one line: the name, then what they asked and why, then the controls, so
-      // nothing is pushed off the side of a phone.
-      const row = document.createElement("div"); row.className = "svcitem";
-      const who = document.createElement("span"); who.className = "svcline";
-      who.textContent = q.name + " · " + q.from + " to " + q.to;
-      const meta = document.createElement("span"); meta.className = "svcmeta";
-      meta.textContent = (q.at ? "Asked " + q.at : "Asked") + (q.note ? " · " + q.note : "");
-      const ctl = document.createElement("div"); ctl.className = "svcctl";
-      const sel = document.createElement("select");
-      sel.setAttribute("aria-label", "Move " + q.name + " to");
-      (r.projects || []).forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o); });
-      sel.value = q.to;
-      const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
-      const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Decline";
-      const decide = async (approve) => {
-        yes.disabled = true; no.disabled = true;
-        try {
-          const res = await api({action: "decideServiceChange", token: getToken(), name: q.name, approve: approve, project: approve ? sel.value : ""});
-          if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
-          $("mmsg").textContent = res.ok
-            ? (approve ? q.name + " is in " + res.project + " now." : q.name + " stays in " + res.from + ".")
-            : (res.error || "Could not save that.");
-          $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
-          if (res.ok) { loadServiceRequests(); loadRoles(); }
-        } catch (e) { $("mmsg").textContent = "Could not save that."; $("mmsg").className = "msg err"; }
-        finally { yes.disabled = false; no.disabled = false; }
-      };
-      yes.onclick = () => decide(true);
-      no.onclick = () => decide(false);
-      ctl.append(sel, yes, no);
-      row.append(who, meta, ctl);
-      box.append(row);
+      reqRow(box, q.name, q.name + " \u00b7 " + q.from + " to " + q.to,
+        (q.at ? "Asked " + q.at : "Asked") + (q.note ? " \u00b7 " + q.note : ""), ctl => {
+          // The picker is for the case where the person named the wrong service.
+          const sel = document.createElement("select");
+          sel.setAttribute("aria-label", "Move " + q.name + " to");
+          (r.projects || []).forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.append(o); });
+          sel.value = q.to;
+          const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
+          const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Decline";
+          const decide = async (approve) => {
+            yes.disabled = true; no.disabled = true;
+            try {
+              const res = await api({action: "decideServiceChange", token: getToken(), name: q.name, approve: approve, project: approve ? sel.value : ""});
+              if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+              $("mmsg").textContent = res.ok
+                ? (approve ? q.name + " is in " + res.project + " now." : q.name + " stays in " + res.from + ".")
+                : (res.error || "Could not save that.");
+              $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+              if (res.ok) loadRequests();
+            } catch (e) { $("mmsg").textContent = "Could not save that."; $("mmsg").className = "msg err"; }
+            finally { yes.disabled = false; no.disabled = false; }
+          };
+          yes.onclick = () => decide(true);
+          no.onclick = () => decide(false);
+          ctl.append(sel, yes, no);
+        });
     });
+    bulkSay("service");
+  } catch (e) { box.textContent = "Could not load the requests."; }
+}
+async function loadRespoRequests() {
+  const box = $("respoList");
+  if (!box) return;
+  box.textContent = "Loading\u2026";
+  try {
+    const r = await api({action: "pendingRespo", token: getToken()});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { box.textContent = r.error || "Could not load the requests."; return; }
+    box.textContent = "";
+    if (!(r.requests || []).length) { box.textContent = "No one is asking to be a Respo."; bulkSay("respo"); return; }
+    r.requests.forEach(q => {
+      reqRow(box, q.name, q.name, (q.email ? q.email + " \u00b7 " : "") + "in " + q.project, ctl => {
+        const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
+        const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Decline";
+        const decide = async (approve) => {
+          yes.disabled = true; no.disabled = true;
+          try {
+            const res = await api({action: "setRole", token: getToken(), name: q.name, role: approve ? "respo" : "jk"});
+            if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+            $("mmsg").textContent = res.ok
+              ? (approve ? q.name + " is a Respo now." : q.name + " stays a J.K.")
+              : (res.error || "Could not save that.");
+            $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+            if (res.ok) loadRequests();
+          } catch (e) { $("mmsg").textContent = "Could not save that."; $("mmsg").className = "msg err"; }
+          finally { yes.disabled = false; no.disabled = false; }
+        };
+        yes.onclick = () => decide(true);
+        no.onclick = () => decide(false);
+        ctl.append(yes, no);
+      });
+    });
+    bulkSay("respo");
   } catch (e) { box.textContent = "Could not load the requests."; }
 }
 async function loadPending() {
   const box = $("accessList");
   if (!canOversee()) { box.textContent = "Only an Accompo or an Admin can approve access."; return; }
-  box.textContent = "Loading…";
+  box.textContent = "Loading\u2026";
   try {
     const r = await api({action: "pendingSignups", token: getToken()});
     if (!r.ok) { box.textContent = r.error || "Could not load the requests."; return; }
     box.textContent = "";
-    if (!r.pending.length) { box.textContent = "No one is waiting for access."; return; }
+    if (!(r.pending || []).length) { box.textContent = "No one is waiting for access."; bulkSay("signup"); return; }
     r.pending.forEach(p => {
-      const row = document.createElement("div"); row.className = "arow";
-      const who = document.createElement("span");
-      who.textContent = p.name + " · " + p.email + (p.project ? " · wants " + p.project : " · no service picked");
-      const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
-      const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Reject";
-      const decide = async (approve) => {
-        const res = await api({action: "decideSignup", token: getToken(), name: p.name, approve: approve});
-        if (res.ok) {
-          const mail = res.email || {};
-          $("mmsg").textContent = (approve ? "Approved " + p.name + "." : "Rejected " + p.name + ".")
-            + (mail.sent ? " Emailed " + mail.to + "."
-              : mail.to ? " The email was not sent: " + (mail.reason || "check the mail settings.")
-              : " No email on file, so nobody was told.");
-        } else {
-          $("mmsg").textContent = res.error || "Could not save that.";
-        }
-        $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
-        if (res.ok) loadPending();
-      };
-      yes.onclick = () => decide(true);
-      no.onclick = () => decide(false);
-      row.append(who, yes, no); box.append(row);
+      reqRow(box, p.name, p.name + " \u00b7 " + p.email, p.project ? "Wants " + p.project : "No service picked", ctl => {
+        const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
+        const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Reject";
+        const decide = async (approve) => {
+          const res = await api({action: "decideSignup", token: getToken(), name: p.name, approve: approve});
+          if (res.ok) {
+            const mail = res.email || {};
+            $("mmsg").textContent = (approve ? "Approved " + p.name + "." : "Rejected " + p.name + ".")
+              + (mail.sent ? " Emailed " + mail.to + "."
+                : mail.to ? " The email was not sent: " + (mail.reason || "check the mail settings.")
+                : " No email on file, so nobody was told.");
+          } else {
+            $("mmsg").textContent = res.error || "Could not save that.";
+          }
+          $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+          if (res.ok) loadRequests();
+        };
+        yes.onclick = () => decide(true);
+        no.onclick = () => decide(false);
+        ctl.append(yes, no);
+      });
     });
+    bulkSay("signup");
   } catch (e) { box.textContent = "Could not load the requests."; }
 }
 
